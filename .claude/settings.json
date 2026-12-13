@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node .claude/scripts/context-usage.js)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bd prime --hook-json --memories-only"
+          },
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 60,
+            "command": "GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=$(gh repo view --json nameWithOwner -q .nameWithOwner) bd github sync --pull-only --prefer-local"
+          }
+        ]
+      }
+    ]
+  }
+}

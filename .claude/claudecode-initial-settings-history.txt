@@ -1,0 +1,13 @@
+# claudecode-initial-settings の導入記録。Claude Code への指示ではない。
+japanese@v1 2026-12-13
+one-question@v1 2026-12-13
+git-autonomous@v1 2026-12-13
+beads@v2.0 2026-12-13
+handoff@v3.0 2026-12-13
+session-clear@v2.0 2026-12-13
+github-issues@v2.0 2026-12-13
+infra-readme@v1 2026-12-13
+service-readme@v1 2026-12-13
+github-actions@v2.0 2026-12-13
+repo-env@v1 2026-12-13
+smallpiece-link@v1 2026-12-13
