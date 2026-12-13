@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "conversation_logger",
+  "project_id": "a0b6935d-2c2d-4d71-9bef-ca5b2ded436b"
+}
