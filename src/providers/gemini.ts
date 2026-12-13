@@ -127,16 +127,39 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function call(url: string, init: RequestInit, what: string): Promise<Response> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Gemini の${what}が失敗した（HTTP ${res.status}）: ${text.slice(0, 500)}`);
-  }
-  return res;
+/** 混雑などで一時的に失敗したときに、もう一度試すまでの待ち時間（ミリ秒）。 */
+export const RETRY_DELAYS_MS = [15_000, 30_000, 60_000, 120_000];
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+
+interface RetryOptions {
+  delaysMs: readonly number[];
+  log: (message: string) => void;
 }
 
-export function createGeminiProvider(env: NodeJS.ProcessEnv = process.env): TranscriptionProvider {
+export async function call(
+  url: string,
+  init: RequestInit,
+  what: string,
+  retry?: RetryOptions,
+): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, init);
+    if (res.ok) return res;
+    const text = await res.text();
+    const delay = retry?.delaysMs[attempt];
+    if (delay !== undefined && RETRYABLE_STATUS.has(res.status)) {
+      retry!.log(`Gemini の${what}が一時的に失敗した（HTTP ${res.status}）。${delay / 1000} 秒後にもう一度試す`);
+      await sleep(delay);
+      continue;
+    }
+    throw new Error(`Gemini の${what}が失敗した（HTTP ${res.status}）: ${text.slice(0, 500)}`);
+  }
+}
+
+export function createGeminiProvider(
+  env: NodeJS.ProcessEnv = process.env,
+  retryDelaysMs: readonly number[] = RETRY_DELAYS_MS,
+): TranscriptionProvider {
   return {
     name: "gemini",
     async transcribe(options: TranscribeOptions): Promise<ProviderResult> {
@@ -145,6 +168,8 @@ export function createGeminiProvider(env: NodeJS.ProcessEnv = process.env): Tran
       const model = env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL;
       const log = options.log ?? (() => {});
       const auth = { "x-goog-api-key": apiKey };
+      // 同じ要求を繰り返しても害のない呼び出しだけ、一時的な失敗をやり直す
+      const retry: RetryOptions = { delaysMs: retryDelaysMs, log };
 
       log("Gemini: ファイルをアップロードしている");
       const bytes = readFileSync(options.audioPath);
@@ -191,7 +216,7 @@ export function createGeminiProvider(env: NodeJS.ProcessEnv = process.env): Tran
           if (Date.now() - waitStarted > TIMEOUT_MS) throw new Error("Gemini のファイルの処理が終わらなかった");
           await sleep(POLL_INTERVAL_MS);
           const info = (await (
-            await call(`${API_ROOT}/v1beta/${file.name}`, { headers: auth }, "ファイルの確認")
+            await call(`${API_ROOT}/v1beta/${file.name}`, { headers: auth }, "ファイルの確認", retry)
           ).json()) as { state?: string };
           state = info.state;
         }
@@ -219,6 +244,7 @@ export function createGeminiProvider(env: NodeJS.ProcessEnv = process.env): Tran
               }),
             },
             "文字起こし",
+            retry,
           )
         ).json()) as GeminiInteraction;
 
@@ -232,7 +258,7 @@ export function createGeminiProvider(env: NodeJS.ProcessEnv = process.env): Tran
           log(`Gemini: 処理を待っている（${interaction.status}）`);
           await sleep(POLL_INTERVAL_MS);
           interaction = (await (
-            await call(`${API_ROOT}/v1beta/${interaction.id}`, { headers: auth }, "状態の確認")
+            await call(`${API_ROOT}/v1beta/${interaction.id}`, { headers: auth }, "状態の確認", retry)
           ).json()) as GeminiInteraction;
         }
 

@@ -10,6 +10,7 @@ import {
   type SonioxTranscript,
 } from "../src/providers/soniox.ts";
 import {
+  call as callGemini,
   convertGeminiInteraction,
   estimateGeminiCost,
   type GeminiInteraction,
@@ -230,4 +231,35 @@ test("音声が録音のディレクトリの中にあれば、相対パスを l
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("Gemini: 混雑で 503 が返ったら、待ってからやり直す", async (t) => {
+  const statuses = [503, 503, 200];
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => {
+    const status = statuses.shift()!;
+    return new Response(status === 200 ? "{}" : "busy", { status });
+  });
+  const logs: string[] = [];
+  const res = await callGemini("https://example.invalid", {}, "文字起こし", {
+    delaysMs: [0, 0],
+    log: (m) => logs.push(m),
+  });
+  assert.equal(res.status, 200);
+  assert.equal(fetchMock.mock.callCount(), 3);
+  assert.equal(logs.length, 2);
+
+  // やり直しの回数を使い切ったら、エラーにする
+  statuses.push(503, 503);
+  await assert.rejects(
+    callGemini("https://example.invalid", {}, "文字起こし", { delaysMs: [0], log: () => {} }),
+    /HTTP 503/,
+  );
+  // 400 はやり直さない
+  statuses.push(400);
+  const before = fetchMock.mock.callCount();
+  await assert.rejects(
+    callGemini("https://example.invalid", {}, "文字起こし", { delaysMs: [0, 0], log: () => {} }),
+    /HTTP 400/,
+  );
+  assert.equal(fetchMock.mock.callCount(), before + 1);
 });
