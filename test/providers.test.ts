@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -15,7 +15,7 @@ import {
   type GeminiInteraction,
 } from "../src/providers/gemini.ts";
 import { durationStringToMs } from "../src/providers/segmenter.ts";
-import { writeTranscript } from "../src/output/write-transcript.ts";
+import { locationInRecordingDir, writeTranscript } from "../src/output/write-transcript.ts";
 import { validateOutputRoot } from "../src/validate/validate-output.ts";
 
 // Soniox の transcript の形（docs.soniox.com の API reference に合わせた架空のデータ）
@@ -199,6 +199,34 @@ test("書き出した結果は仕様の検証を通る", () => {
     // 別の音声を同じ recordingId に書こうとすると止める
     writeFileSync(audio, "another audio");
     assert.throws(write, /ハッシュ値/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("音声が録音のディレクトリの中にあれば、相対パスを location に書く", () => {
+  const root = mkdtempSync(join(tmpdir(), "cl-location-"));
+  try {
+    const recordingDir = join(root, "recordings", "test-recording");
+    const audioDir = join(recordingDir, "audio");
+    mkdirSync(audioDir, { recursive: true });
+    const audio = join(audioDir, "meeting.m4a");
+    writeFileSync(audio, "dummy audio");
+    assert.equal(locationInRecordingDir(recordingDir, audio), "audio/meeting.m4a");
+    assert.equal(locationInRecordingDir(recordingDir, join(root, "other.m4a")), undefined);
+
+    writeTranscript({
+      outputRoot: join(root, "recordings"),
+      recording: { recordingId: "test-recording", audioPath: audio, recordedAt: null },
+      provider: "soniox",
+      startedAt: new Date("2026-12-13T06:00:00Z"),
+      completedAt: new Date("2026-12-13T06:00:05Z"),
+      result: { model: "stt-async-v6", parameters: {}, segments: [], speakers: [], rawFiles: [] },
+    });
+    const recording = JSON.parse(readFileSync(join(recordingDir, "recording.json"), "utf8"));
+    assert.equal(recording.source.location, "audio/meeting.m4a");
+    // audio/ があっても検証を通る
+    assert.deepEqual(validateOutputRoot(join(root, "recordings")), []);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

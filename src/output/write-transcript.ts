@@ -3,7 +3,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, extname, join } from "node:path";
+import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { Recording, TranscriptMetadata } from "../format/types.ts";
 import type { ProviderResult } from "../providers/provider.ts";
 
@@ -16,6 +16,19 @@ export interface RecordingInput {
   /** 録音日時。分からなければ null。 */
   recordedAt: string | null;
   durationMs?: number;
+}
+
+/** 録音のディレクトリ（`{root}/{recordingId}`）の下に置く音声のディレクトリ名。 */
+export const AUDIO_DIR = "audio";
+
+/**
+ * 音声が録音のディレクトリの中にあれば、そこからの相対パスを `/` 区切りで返す。
+ * 外にあれば undefined（置き場所は記録しない。手元の絶対パスを書き残さないため）。
+ */
+export function locationInRecordingDir(recordingDir: string, audioPath: string): string | undefined {
+  const rel = relative(resolve(recordingDir), resolve(audioPath));
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return undefined;
+  return rel.split(sep).join("/");
 }
 
 export interface WriteInput {
@@ -86,6 +99,8 @@ function ensureRecording(dir: string, input: RecordingInput): boolean {
   if (input.title !== undefined) recording.title = input.title;
   if (input.durationMs !== undefined) recording.durationMs = input.durationMs;
   if (ext !== "") recording.source.format = ext;
+  const location = locationInRecordingDir(dir, input.audioPath);
+  if (location !== undefined) recording.source.location = location;
   mkdirSync(dir, { recursive: true });
   writeJson(file, recording);
   return true;

@@ -7,7 +7,8 @@
  *
  * --reference を渡すと、各結果の CER を出す。渡さなければ、結果どうしの食い違いの割合を出す。
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import {
   bucketByTime,
@@ -114,6 +115,7 @@ const report = lines.join("\n");
 if (values.out === undefined) {
   process.stdout.write(report);
 } else {
+  mkdirSync(dirname(values.out), { recursive: true });
   writeFileSync(values.out, report, "utf8");
   console.log(`書き出した: ${values.out}`);
 }

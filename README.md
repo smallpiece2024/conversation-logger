@@ -43,23 +43,27 @@ API キーの発行場所は `.env.example` に書いてある。
 
 ## 使い方
 
+音声と文字起こしの結果は、録音ごとに `recordings/{recordingId}/` にまとめる。置き方は [recordings/README.md](recordings/README.md) に書いた。`recordings/` の中身は git で管理しない。
+
 ```sh
-npm run transcribe -- --provider soniox --input audio.m4a --recording-id meeting-2026-12-13 --recorded-at 2026-12-13T10:00:00+09:00
+# recordings/meeting-2026-12-13/audio/ に音声ファイルを 1 つ置いてから
+npm run transcribe -- --provider soniox --recording-id meeting-2026-12-13 --recorded-at 2026-12-13T10:00:00+09:00
 ```
 
 - `--provider`: `soniox` か `gemini`
 - `--recording-id`: 録音の ID。英小文字、数字、ハイフンで書く。同じ録音を別のサービスで文字起こしするときは、同じ ID を使う
+- `--input`: 音声ファイル。省けば `recordings/{recordingId}/audio/` にある 1 つを使う。ほかの場所の音声を指定したときは、音声を複製せず、結果だけを `recordings/` に書く
 - `--recorded-at`: 録音日時。分からなければ省く（不明として記録する）
 - `--language`: 既定は `ja`。`auto` でサービスの自動判定に任せる
 - `--no-diarization`: 話者識別を使わない
-- `--output`: 出力のルート。既定は `output/`（git で管理しない）
+- `--output`: 出力のルート。既定は `recordings/`
 
 Gemini で話者識別を使えるのは、1 回 15 分までの音声である。
 
 ### 結果を比べる
 
 ```sh
-npm run compare -- output/<recordingId>/transcripts/<transcriptId> output/<recordingId>/transcripts/<transcriptId> --out report.md
+npm run compare -- recordings/<recordingId>/transcripts/<transcriptId> recordings/<recordingId>/transcripts/<transcriptId> --out recordings/<recordingId>/reports/compare.md
 ```
 
 同じ録音の文字起こし結果を、時間の区切りごとに並べた Markdown を書く。`--reference <正解のテキストファイル>` を渡すと、各結果の文字の誤り率（CER）も出す。
@@ -67,8 +71,8 @@ npm run compare -- output/<recordingId>/transcripts/<transcriptId> output/<recor
 ### 派生形式に変える
 
 ```sh
-npm run export -- --format txt output/<recordingId>/transcripts/<transcriptId> --out transcript.txt
-npm run export -- --format vtt output/<recordingId>/transcripts/<transcriptId> --out transcript.vtt
+npm run export -- --format txt recordings/<recordingId>/transcripts/<transcriptId> --out recordings/<recordingId>/reports/transcript.txt
+npm run export -- --format vtt recordings/<recordingId>/transcripts/<transcriptId> --out recordings/<recordingId>/reports/transcript.vtt
 ```
 
 ## 開発
@@ -82,6 +86,7 @@ npm run validate -- <出力のルート>     # 出力が仕様に従っている
 |---|---|
 | `src/format/types.ts` | 共通出力形式の TypeScript の型定義 |
 | `schema/v1/` | 検証用の JSON Schema |
+| `recordings/` | 録音ごとの音声と文字起こしの結果（git で管理しない） |
 | `samples/output/` | サンプルデータ |
 | `src/validate/` | 出力の検証 |
 | `src/providers/` | サービスごとの呼び出しと、共通形式への変換 |

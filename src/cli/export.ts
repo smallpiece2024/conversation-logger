@@ -6,7 +6,8 @@
  *
  * 文字起こし結果のディレクトリは書き換えない。--out を省けば標準出力に書く。
  */
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { loadTranscript } from "../evaluate/compare.ts";
 import { toTxt, toWebVtt } from "../export/formats.ts";
@@ -39,6 +40,7 @@ try {
 if (values.out === undefined) {
   process.stdout.write(output);
 } else {
+  mkdirSync(dirname(values.out), { recursive: true });
   writeFileSync(values.out, output, "utf8");
   console.log(`書き出した: ${values.out}`);
 }
