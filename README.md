@@ -26,9 +26,9 @@
 | サービス | 用途 | 設定の場所 |
 |---|---|---|
 | Soniox | 音声の文字起こしと話者識別（非同期 API） | 環境変数 `SONIOX_API_KEY`、`SONIOX_REGION`、`SONIOX_MODEL`（`.env`） |
-| Gemini API（Gemini Transcribe） | 音声の文字起こしと話者識別 | 環境変数 `GEMINI_API_KEY`、`GEMINI_MODEL`（`.env`） |
+| Gemini API（Gemini Transcribe） | 音声の文字起こしと話者識別（候補から外した。下を参照） | 環境変数 `GEMINI_API_KEY`、`GEMINI_MODEL`（`.env`） |
 
-どちらを使うかは、文字起こしのたびに `--provider` で選ぶ。どちらを使っても、出力は同じ形式になる。音声はアップロードして処理し、処理が終わったらサービス側のファイルを消す。
+既定は Soniox で、`--provider` で選び直せる。どちらを使っても、出力は同じ形式になる。Gemini Transcribe は、混雑すると長い音声を受け付けなくなり（2026-12-13 の評価で 5〜8 分の音声が 4 本とも HTTP 503）、製品で当てにできないので候補から外した。呼び出しのコードは残しているが、使わないなら `GEMINI_API_KEY` は空のままでよい。音声はアップロードして処理し、処理が終わったらサービス側のファイルを消す。
 
 ## セットアップ
 
@@ -47,10 +47,10 @@ API キーの発行場所は `.env.example` に書いてある。
 
 ```sh
 # recordings/meeting-2026-12-13/audio/ に音声ファイルを 1 つ置いてから
-npm run transcribe -- --provider soniox --recording-id meeting-2026-12-13 --recorded-at 2026-12-13T10:00:00+09:00
+npm run transcribe -- --recording-id meeting-2026-12-13 --recorded-at 2026-12-13T10:00:00+09:00
 ```
 
-- `--provider`: `soniox` か `gemini`
+- `--provider`: `soniox`（既定）か `gemini`
 - `--recording-id`: 録音の ID。英小文字、数字、ハイフンで書く。同じ録音を別のサービスで文字起こしするときは、同じ ID を使う
 - `--input`: 音声ファイル。省けば `recordings/{recordingId}/audio/` にある 1 つを使う。ほかの場所の音声を指定したときは、音声を複製せず、結果だけを `recordings/` に書く
 - `--recorded-at`: 録音日時。分からなければ省く（不明として記録する）

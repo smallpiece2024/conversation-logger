@@ -3,10 +3,10 @@
  *
  * 使い方:
  *   recordings/meeting-2026-12-13/audio/ に音声を 1 つ置いてから
- *   npm run transcribe -- --provider soniox --recording-id meeting-2026-12-13
+ *   npm run transcribe -- --recording-id meeting-2026-12-13
  *
  * オプション:
- *   --provider <名前>       soniox か gemini（必須）
+ *   --provider <名前>       soniox（既定）か gemini
  *   --recording-id <ID>     録音の ID。英小文字、数字、ハイフン（必須）
  *   --input <パス>          音声ファイル。省けば {出力のルート}/{録音の ID}/audio/ にある 1 つを使う
  *   --output <パス>         出力のルート。既定は recordings
@@ -18,7 +18,7 @@
 import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { parseArgs } from "node:util";
-import { getProvider, providers } from "../providers/index.ts";
+import { getProvider } from "../providers/index.ts";
 import { AUDIO_DIR, writeTranscript } from "../output/write-transcript.ts";
 import { validateOutputRoot } from "../validate/validate-output.ts";
 
@@ -42,7 +42,7 @@ function fail(message: string): never {
 
 const { values } = parseArgs({
   options: {
-    provider: { type: "string" },
+    provider: { type: "string", default: "soniox" },
     input: { type: "string" },
     "recording-id": { type: "string" },
     output: { type: "string", default: "recordings" },
@@ -53,7 +53,7 @@ const { values } = parseArgs({
   },
 });
 
-const providerName = values.provider ?? fail(`--provider を指定する（${Object.keys(providers).join(", ")}）`);
+const providerName = values.provider;
 const recordingId = values["recording-id"] ?? fail("--recording-id を指定する");
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(recordingId)) {
   fail("--recording-id は英小文字、数字、ハイフンで書く");
