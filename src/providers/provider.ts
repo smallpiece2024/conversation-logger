@@ -39,6 +39,8 @@ export interface ProviderResult {
   speakers: Speaker[];
   diarization?: DiarizationInfo;
   cost?: Cost;
+  /** サービスが返した音声の長さ。recording.json の durationMs に使う。 */
+  audioDurationMs?: number;
   rawFiles: RawFile[];
 }
 

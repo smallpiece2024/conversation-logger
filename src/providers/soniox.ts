@@ -23,6 +23,14 @@ export function sonioxApiBase(region: string | undefined): string {
 
 export const SONIOX_DEFAULT_MODEL = "stt-async-v6";
 const POLL_INTERVAL_MS = 2000;
+
+/** 非同期の文字起こしの料金（USD / 時間）。2026-12-13 に料金ページで確かめた。話者識別は追加料金なし。 */
+const PRICE_PER_HOUR = 0.1;
+
+export function estimateSonioxCost(audioDurationMs: number) {
+  const amount = (audioDurationMs / 3_600_000) * PRICE_PER_HOUR;
+  return { amount: Number(amount.toFixed(6)), currency: "USD", estimated: true };
+}
 const TIMEOUT_MS = 60 * 60 * 1000;
 
 /** GET /v1/transcriptions/{id}/transcript の応答のうち、使う部分。 */
@@ -161,6 +169,10 @@ export function createSonioxProvider(env: NodeJS.ProcessEnv = process.env): Tran
           ],
         };
         if (options.diarization) result.diarization = { source: "transcription" };
+        if (typeof job.audio_duration_ms === "number") {
+          result.audioDurationMs = job.audio_duration_ms;
+          result.cost = estimateSonioxCost(job.audio_duration_ms);
+        }
         return result;
       } finally {
         // 結果は raw/ に残すので、Soniox 側のデータは消す

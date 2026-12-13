@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   convertSonioxTranscript,
+  estimateSonioxCost,
   sonioxApiBase,
   type SonioxTranscript,
 } from "../src/providers/soniox.ts";
@@ -141,6 +142,11 @@ test("Soniox: 地域に合わせて接続先を変える", () => {
   assert.equal(sonioxApiBase("us"), "https://api.soniox.com/v1");
   assert.equal(sonioxApiBase("jp"), "https://api.jp.soniox.com/v1");
   assert.throws(() => sonioxApiBase("xx"), /SONIOX_REGION/);
+});
+
+test("Soniox: 音声の長さから料金を見積もる", () => {
+  assert.deepEqual(estimateSonioxCost(3_600_000), { amount: 0.1, currency: "USD", estimated: true });
+  assert.equal(estimateSonioxCost(28716).amount, 0.000798);
 });
 
 test("Gemini: 使用量から料金を見積もる", () => {

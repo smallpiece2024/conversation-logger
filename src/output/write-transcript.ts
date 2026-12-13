@@ -101,7 +101,11 @@ function nextTranscriptId(transcriptsDir: string, base: string): string {
 
 export function writeTranscript(input: WriteInput): WriteOutput {
   const recordingDir = join(input.outputRoot, input.recording.recordingId);
-  const recordingCreated = ensureRecording(recordingDir, input.recording);
+  const recordingInput: RecordingInput = { ...input.recording };
+  if (recordingInput.durationMs === undefined && input.result.audioDurationMs !== undefined) {
+    recordingInput.durationMs = input.result.audioDurationMs;
+  }
+  const recordingCreated = ensureRecording(recordingDir, recordingInput);
 
   const transcriptsDir = join(recordingDir, "transcripts");
   const transcriptId = nextTranscriptId(
