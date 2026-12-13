@@ -56,6 +56,21 @@ npm run transcribe -- --provider soniox --input audio.m4a --recording-id meeting
 
 Gemini で話者識別を使えるのは、1 回 15 分までの音声である。
 
+### 結果を比べる
+
+```sh
+npm run compare -- output/<recordingId>/transcripts/<transcriptId> output/<recordingId>/transcripts/<transcriptId> --out report.md
+```
+
+同じ録音の文字起こし結果を、時間の区切りごとに並べた Markdown を書く。`--reference <正解のテキストファイル>` を渡すと、各結果の文字の誤り率（CER）も出す。
+
+### 派生形式に変える
+
+```sh
+npm run export -- --format txt output/<recordingId>/transcripts/<transcriptId> --out transcript.txt
+npm run export -- --format vtt output/<recordingId>/transcripts/<transcriptId> --out transcript.vtt
+```
+
 ## 開発
 
 ```sh
@@ -71,4 +86,6 @@ npm run validate -- <出力のルート>     # 出力が仕様に従っている
 | `src/validate/` | 出力の検証 |
 | `src/providers/` | サービスごとの呼び出しと、共通形式への変換 |
 | `src/output/` | 共通形式での書き出し |
+| `src/export/` | 派生形式（TXT、WebVTT）への変換 |
+| `src/evaluate/` | 結果の比較と CER の計算 |
 | `src/cli/` | コマンド |
