@@ -8,3 +8,9 @@
 
 # Node.js
 node_modules/
+
+# 秘密の値
+.env
+
+# 文字起こしの出力（実際の音声の内容を含むので git で管理しない）
+/output/

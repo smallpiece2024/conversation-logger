@@ -44,7 +44,7 @@
 AWS は使わず、Soniox と GCP を比べることにしたので、両者を公式の資料で確かめた。
 
 - **Soniox**: 非同期の API は、ファイルをアップロードし、文字起こしのジョブを作り、終わるのを待って結果を取る流れ。結果は `tokens` の配列で、各トークンに `text`、`start_ms`、`end_ms`、`confidence` が付く。話者識別は `enable_speaker_diarization` で有効にする。現在のモデル名は `stt-async-v6`。処理のあと、アップロードしたファイルとジョブを消す必要がある。
-- **Gemini Transcribe（`gemini-transcribe-1`）**: 調査の時点で `gemini-3.5-transcribe` と書いていたモデルの後継で、資料は移行元として扱っている。API キー（`x-goog-api-key`）で呼べ、ファイルは Files API でアップロードする。Cloud Storage は要らない。逐語（verbatim）モードが既定で、話者識別（`diarization_mode: "speaker"`）と単語の時刻（`timestamp_granularities: ["word"]`）は逐語モードでだけ使える。結果は単語ごとに `text`、`speaker`（例 `spk:0`）、`language_code`、`start_offset` / `end_offset`（例 `"0.100s"`）を持つ。信頼度は返さない。話者識別は 8 人まで、1 回 15 分までで、長い音声は分けて送る必要がある。日本語は対応言語の表にあるが、日本語で話者識別と時刻が使えるとまでは書いていない。料金は確かめていない。
+- **Gemini Transcribe（`gemini-transcribe-1`）**: 調査の時点で `gemini-3.5-transcribe` と書いていたモデルの後継で、資料は移行元として扱っている。API キー（`x-goog-api-key`）で呼べ、ファイルは Files API でアップロードする。Cloud Storage は要らない。逐語（verbatim）モードが既定で、話者識別（`diarization_mode: "speaker"`）と単語の時刻（`timestamp_granularities: ["word"]`）は逐語モードでだけ使える。結果は単語ごとに `text`、`speaker`（例 `spk:0`）、`language_code`、`start_offset` / `end_offset`（例 `"0.100s"`）を持つ。信頼度は返さない。話者識別は 8 人まで、1 回 15 分までで、長い音声は分けて送る必要がある。日本語は対応言語の表にあるが、日本語で話者識別と時刻が使えるとまでは書いていない。料金は、有料枠で入力 $0.0019/分、出力 $0.0013/分で、合わせて約 $0.19/時間の目安（料金ページの注記）。無料枠もある。
 - **Chirp 3（Speech-to-Text v2）**: 同期の Recognize は 1 分未満の音声向け。それより長い音声は BatchRecognize を使い、資料の例では Cloud Storage（`gs://`）に置いた音声を指定している。単語の時刻を付けると、目安は 20 分まで。`global` のエンドポイントでは使えず、`us` などの地域のエンドポイントを使う。話者識別に対応した言語に日本語が入るかは、モデルのページからは分からない（対応言語のページを見る必要がある）。GCP のプロジェクト、サービスアカウント、Cloud Storage のバケットの準備が要る。
 
 ### 各社の出力に共通する違い
