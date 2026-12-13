@@ -10,7 +10,17 @@ import { basename } from "node:path";
 import type { ProviderResult, TranscribeOptions, TranscriptionProvider } from "./provider.ts";
 import { buildSegments, endsSentence, type SourceToken } from "./segmenter.ts";
 
-const API_BASE = "https://api.soniox.com/v1";
+const REGIONS = ["eu", "jp", "in"] as const;
+
+/** プロジェクトの地域に合わせた API の接続先。地域を指定しなければ US。 */
+export function sonioxApiBase(region: string | undefined): string {
+  if (region === undefined || region === "" || region === "us") return "https://api.soniox.com/v1";
+  if (!(REGIONS as readonly string[]).includes(region)) {
+    throw new Error(`SONIOX_REGION は us、${REGIONS.join("、")} のいずれか: ${region}`);
+  }
+  return `https://api.${region}.soniox.com/v1`;
+}
+
 export const SONIOX_DEFAULT_MODEL = "stt-async-v6";
 const POLL_INTERVAL_MS = 2000;
 const TIMEOUT_MS = 60 * 60 * 1000;
@@ -58,9 +68,11 @@ export function convertSonioxTranscript(
 
 class SonioxClient {
   private readonly apiKey: string;
+  private readonly apiBase: string;
 
-  constructor(apiKey: string) {
+  constructor(apiKey: string, apiBase: string) {
     this.apiKey = apiKey;
+    this.apiBase = apiBase;
   }
 
   async request(method: string, path: string, body?: BodyInit, json?: unknown): Promise<unknown> {
@@ -72,7 +84,7 @@ class SonioxClient {
     }
     const init: RequestInit = { method, headers };
     if (payload !== undefined) init.body = payload;
-    const res = await fetch(`${API_BASE}${path}`, init);
+    const res = await fetch(`${this.apiBase}${path}`, init);
     const text = await res.text();
     if (!res.ok) {
       throw new Error(`Soniox ${method} ${path} が失敗した（HTTP ${res.status}）: ${text.slice(0, 500)}`);
@@ -92,7 +104,7 @@ export function createSonioxProvider(env: NodeJS.ProcessEnv = process.env): Tran
       const apiKey = env.SONIOX_API_KEY;
       if (!apiKey) throw new Error("SONIOX_API_KEY が設定されていない（.env を確かめる）");
       const model = env.SONIOX_MODEL || SONIOX_DEFAULT_MODEL;
-      const client = new SonioxClient(apiKey);
+      const client = new SonioxClient(apiKey, sonioxApiBase(env.SONIOX_REGION));
       const log = options.log ?? (() => {});
 
       log("Soniox: ファイルをアップロードしている");

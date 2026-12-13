@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { convertSonioxTranscript, type SonioxTranscript } from "../src/providers/soniox.ts";
+import {
+  convertSonioxTranscript,
+  sonioxApiBase,
+  type SonioxTranscript,
+} from "../src/providers/soniox.ts";
 import { convertGeminiInteraction, type GeminiInteraction } from "../src/providers/gemini.ts";
 import { durationStringToMs } from "../src/providers/segmenter.ts";
 import { writeTranscript } from "../src/output/write-transcript.ts";
@@ -126,6 +130,13 @@ test("Gemini: 元のテキストから句読点を含めてセグメントを切
     { id: "speaker-001", sourceLabel: "spk:0" },
     { id: "speaker-002", sourceLabel: "spk:1" },
   ]);
+});
+
+test("Soniox: 地域に合わせて接続先を変える", () => {
+  assert.equal(sonioxApiBase(undefined), "https://api.soniox.com/v1");
+  assert.equal(sonioxApiBase("us"), "https://api.soniox.com/v1");
+  assert.equal(sonioxApiBase("jp"), "https://api.jp.soniox.com/v1");
+  assert.throws(() => sonioxApiBase("xx"), /SONIOX_REGION/);
 });
 
 test("Duration の文字列をミリ秒に直す", () => {

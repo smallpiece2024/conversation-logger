@@ -25,7 +25,7 @@
 
 | サービス | 用途 | 設定の場所 |
 |---|---|---|
-| Soniox | 音声の文字起こしと話者識別（非同期 API） | 環境変数 `SONIOX_API_KEY`、`SONIOX_MODEL`（`.env`） |
+| Soniox | 音声の文字起こしと話者識別（非同期 API） | 環境変数 `SONIOX_API_KEY`、`SONIOX_REGION`、`SONIOX_MODEL`（`.env`） |
 | Gemini API（Gemini Transcribe） | 音声の文字起こしと話者識別 | 環境変数 `GEMINI_API_KEY`、`GEMINI_MODEL`（`.env`） |
 
 どちらを使うかは、文字起こしのたびに `--provider` で選ぶ。どちらを使っても、出力は同じ形式になる。音声はアップロードして処理し、処理が終わったらサービス側のファイルを消す。
