@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "recordingId": "meeting-sample",
+  "title": "イベント準備の打ち合わせ（サンプル）",
+  "recordedAt": "2026-12-10T14:00:00+09:00",
+  "durationMs": 13500,
+  "source": {
+    "type": "audio",
+    "fileName": "meeting-sample.m4a",
+    "format": "m4a",
+    "origin": "サンプル用の架空の打ち合わせ",
+    "sampleRateHz": 48000,
+    "channels": 1
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/smallpiece2024/conversation-logger/schema/v1/metadata.schema.json",
+  "title": "TranscriptMetadata",
+  "description": "transcripts/{transcriptId}/metadata.json。仕様: docs/spec/output-format.md",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "transcriptId",
+    "recordingId",
+    "createdAt",
+    "transcription",
+    "speakers",
+    "segmentCount"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "recording.schema.json#/$defs/schemaVersion" },
+    "transcriptId": { "$ref": "#/$defs/transcriptId" },
+    "recordingId": { "$ref": "recording.schema.json#/$defs/recordingId" },
+    "language": { "$ref": "segment.schema.json#/$defs/languageTag" },
+    "createdAt": { "$ref": "recording.schema.json#/$defs/dateTime" },
+    "transcription": {
+      "type": "object",
+      "required": ["provider", "model", "startedAt", "completedAt"],
+      "properties": {
+        "provider": { "$ref": "#/$defs/name" },
+        "model": { "type": "string", "minLength": 1 },
+        "modelVersion": { "type": "string" },
+        "apiVersion": { "type": "string" },
+        "parameters": { "type": "object" },
+        "startedAt": { "$ref": "recording.schema.json#/$defs/dateTime" },
+        "completedAt": { "$ref": "recording.schema.json#/$defs/dateTime" },
+        "processingMs": { "type": "integer", "minimum": 0 },
+        "cost": {
+          "type": "object",
+          "required": ["amount", "currency", "estimated"],
+          "properties": {
+            "amount": { "type": "number", "minimum": 0 },
+            "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+            "estimated": { "type": "boolean" }
+          }
+        },
+        "chunked": { "type": "boolean" }
+      }
+    },
+    "diarization": {
+      "type": "object",
+      "required": ["source"],
+      "properties": {
+        "source": { "enum": ["transcription", "separate"] },
+        "provider": { "$ref": "#/$defs/name" },
+        "model": { "type": "string", "minLength": 1 }
+      }
+    },
+    "speakers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^speaker-[0-9]{3,}$" },
+          "sourceLabel": { "type": "string" }
+        }
+      }
+    },
+    "derivedFrom": {
+      "type": "object",
+      "required": ["transcriptId", "method"],
+      "properties": {
+        "transcriptId": { "$ref": "#/$defs/transcriptId" },
+        "method": { "enum": ["manual-edit", "reformat", "other"] },
+        "note": { "type": "string" }
+      }
+    },
+    "segmentCount": { "type": "integer", "minimum": 0 },
+    "rawFiles": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[^/\\\\]+$" }
+    },
+    "extensions": { "$ref": "segment.schema.json#/$defs/extensions" }
+  },
+  "$defs": {
+    "transcriptId": {
+      "type": "string",
+      "pattern": "^[0-9]{8}T[0-9]{6}Z-[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    }
+  }
+}

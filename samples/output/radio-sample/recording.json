@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "1.0",
+  "recordingId": "radio-sample",
+  "title": "ラジオ番組の録音（録音日不明、サンプル）",
+  "recordedAt": null,
+  "durationMs": 9000,
+  "source": {
+    "type": "audio",
+    "fileName": "radio-sample.mp3",
+    "format": "mp3",
+    "origin": "サンプル用の架空のラジオ番組"
+  }
+}

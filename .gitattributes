@@ -1,0 +1,5 @@
+# 共通出力形式は LF と決めているので、Windows でも LF のまま扱う
+*.json text eol=lf
+*.jsonl text eol=lf
+*.ts text eol=lf
+*.md text eol=lf

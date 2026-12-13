@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/smallpiece2024/conversation-logger/schema/v1/recording.schema.json",
+  "title": "Recording",
+  "description": "{recordingId}/recording.json。仕様: docs/spec/output-format.md",
+  "type": "object",
+  "required": ["schemaVersion", "recordingId", "recordedAt", "source"],
+  "properties": {
+    "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+    "recordingId": { "$ref": "#/$defs/recordingId" },
+    "title": { "type": "string" },
+    "recordedAt": {
+      "oneOf": [{ "$ref": "#/$defs/dateTime" }, { "type": "null" }]
+    },
+    "durationMs": { "type": "integer", "minimum": 0 },
+    "source": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["audio", "video"] },
+        "fileName": { "type": "string" },
+        "format": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "location": { "type": "string" },
+        "origin": { "type": "string" },
+        "sampleRateHz": { "type": "integer", "minimum": 1 },
+        "channels": { "type": "integer", "minimum": 1 },
+        "license": { "type": "string" }
+      }
+    },
+    "extensions": { "$ref": "segment.schema.json#/$defs/extensions" }
+  },
+  "$defs": {
+    "schemaVersion": { "type": "string", "pattern": "^1\\.(0|[1-9][0-9]*)$" },
+    "recordingId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  }
+}

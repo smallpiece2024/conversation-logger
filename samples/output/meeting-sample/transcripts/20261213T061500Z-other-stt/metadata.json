@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "transcriptId": "20261213T061500Z-other-stt",
+  "recordingId": "meeting-sample",
+  "language": "ja",
+  "createdAt": "2026-12-13T15:15:05+09:00",
+  "transcription": {
+    "provider": "other-stt",
+    "model": "other-model-a",
+    "parameters": {
+      "language": "ja"
+    },
+    "startedAt": "2026-12-13T15:15:00+09:00",
+    "completedAt": "2026-12-13T15:15:04+09:00",
+    "processingMs": 4300
+  },
+  "speakers": [],
+  "segmentCount": 4
+}

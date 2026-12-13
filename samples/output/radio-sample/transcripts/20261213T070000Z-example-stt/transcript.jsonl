@@ -1,0 +1,3 @@
+{"id":"seg-000001","startMs":0,"endMs":3200,"text":"今年も残すところあと一か月ですね。","speakerId":"speaker-001","language":"ja"}
+{"id":"seg-000002","startMs":3300,"endMs":6100,"text":"いや、ほんとに早かった。","speakerId":"speaker-002","language":"ja","extensions":{"example-stt.audioEvents":[{"type":"laughter","startMs":5400,"endMs":6100}]}}
+{"id":"seg-000003","startMs":6200,"endMs":9000,"text":"それでは最初のおたよりです。","speakerId":"speaker-001","language":"ja"}

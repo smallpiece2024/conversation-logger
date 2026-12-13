@@ -1,0 +1,12 @@
+{
+  "_comment": "架空のサービス example-stt の応答の例。実在する API の形式ではない。時刻は秒の小数、話者は英字のラベルで返す想定。",
+  "model": "example-model-1",
+  "segments": [
+    { "start": 0.0, "end": 2.35, "speaker": "A", "text": "えー、それでは始めます。", "confidence": 0.88 },
+    { "start": 2.1, "end": 2.9, "speaker": "B", "text": "はい。", "confidence": 0.9 },
+    { "start": 3.0, "end": 6.8, "speaker": "A", "text": "今日は来月のイベントの準備について話します。", "confidence": 0.93 },
+    { "start": 7.0, "end": 9.5, "speaker": "B", "text": "あ、えっと、会場はもう決まってるんですよね？", "confidence": 0.81 },
+    { "start": 9.4, "end": 10.2, "speaker": "A", "text": "うん。", "confidence": 0.76 },
+    { "start": 10.3, "end": 13.1, "speaker": "A", "text": "決まってます。駅前の、あの、市民ホールです。", "confidence": 0.84 }
+  ]
+}
