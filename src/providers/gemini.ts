@@ -13,6 +13,22 @@ import { buildSegments, durationStringToMs, endsSentence, type SourceToken } fro
 const API_ROOT = "https://generativelanguage.googleapis.com";
 export const GEMINI_DEFAULT_MODEL = "gemini-transcribe-1";
 const POLL_INTERVAL_MS = 3000;
+
+/**
+ * gemini-transcribe-1 の有料枠の料金（USD / 100 万トークン）。2026-12-13 に料金ページで確かめた。
+ * 無料枠で使ったときも、この料金で見積もる。
+ */
+const PRICE_PER_MILLION = { input: 1.25, output: 7.5 };
+
+/** 応答の使用量から料金を見積もる。使用量がなければ undefined。 */
+export function estimateGeminiCost(interaction: { usage?: { total_input_tokens?: number; total_output_tokens?: number } }) {
+  const usage = interaction.usage;
+  if (usage?.total_input_tokens === undefined || usage.total_output_tokens === undefined) return undefined;
+  const amount =
+    (usage.total_input_tokens * PRICE_PER_MILLION.input + usage.total_output_tokens * PRICE_PER_MILLION.output) /
+    1_000_000;
+  return { amount: Number(amount.toFixed(6)), currency: "USD", estimated: true };
+}
 const TIMEOUT_MS = 60 * 60 * 1000;
 
 interface WordInfo {
@@ -233,6 +249,8 @@ export function createGeminiProvider(env: NodeJS.ProcessEnv = process.env): Tran
           ],
         };
         if (options.diarization) result.diarization = { source: "transcription" };
+        const cost = estimateGeminiCost(interaction as { usage?: { total_input_tokens?: number; total_output_tokens?: number } });
+        if (cost !== undefined) result.cost = cost;
         return result;
       } finally {
         await call(`${API_ROOT}/v1beta/${file.name}`, { method: "DELETE", headers: auth }, "ファイルの削除").catch(

@@ -8,7 +8,11 @@ import {
   sonioxApiBase,
   type SonioxTranscript,
 } from "../src/providers/soniox.ts";
-import { convertGeminiInteraction, type GeminiInteraction } from "../src/providers/gemini.ts";
+import {
+  convertGeminiInteraction,
+  estimateGeminiCost,
+  type GeminiInteraction,
+} from "../src/providers/gemini.ts";
 import { durationStringToMs } from "../src/providers/segmenter.ts";
 import { writeTranscript } from "../src/output/write-transcript.ts";
 import { validateOutputRoot } from "../src/validate/validate-output.ts";
@@ -137,6 +141,15 @@ test("Soniox: 地域に合わせて接続先を変える", () => {
   assert.equal(sonioxApiBase("us"), "https://api.soniox.com/v1");
   assert.equal(sonioxApiBase("jp"), "https://api.jp.soniox.com/v1");
   assert.throws(() => sonioxApiBase("xx"), /SONIOX_REGION/);
+});
+
+test("Gemini: 使用量から料金を見積もる", () => {
+  assert.deepEqual(estimateGeminiCost({ usage: { total_input_tokens: 719, total_output_tokens: 67 } }), {
+    amount: 0.001401,
+    currency: "USD",
+    estimated: true,
+  });
+  assert.equal(estimateGeminiCost({}), undefined);
 });
 
 test("Duration の文字列をミリ秒に直す", () => {
