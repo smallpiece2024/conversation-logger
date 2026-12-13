@@ -39,6 +39,14 @@
 | Speechmatics（Melia 1） | 対応 | 全モデルで対応 | 単語ごと | $0.24/時間から | 料金の情報が古い可能性あり |
 | OpenAI（gpt-4o-transcribe） | 対応 | 別モデル（gpt-4o-transcribe-diarize）が必要 | なし（`json` 形式のみ） | 約 $0.006/分 | diarize のモデルは単語の時刻を返さず、30 秒を超える入力は分割が必要。公式のモデルページで非推奨とされている。時刻が取れないため、このプロジェクトには向かない |
 
+### 追記: Soniox と GCP の公式資料で確かめたこと（2026-12-13）
+
+AWS は使わず、Soniox と GCP を比べることにしたので、両者を公式の資料で確かめた。
+
+- **Soniox**: 非同期の API は、ファイルをアップロードし、文字起こしのジョブを作り、終わるのを待って結果を取る流れ。結果は `tokens` の配列で、各トークンに `text`、`start_ms`、`end_ms`、`confidence` が付く。話者識別は `enable_speaker_diarization` で有効にする。現在のモデル名は `stt-async-v6`。処理のあと、アップロードしたファイルとジョブを消す必要がある。
+- **Gemini Transcribe（`gemini-transcribe-1`）**: 調査の時点で `gemini-3.5-transcribe` と書いていたモデルの後継で、資料は移行元として扱っている。API キー（`x-goog-api-key`）で呼べ、ファイルは Files API でアップロードする。Cloud Storage は要らない。逐語（verbatim）モードが既定で、話者識別（`diarization_mode: "speaker"`）と単語の時刻（`timestamp_granularities: ["word"]`）は逐語モードでだけ使える。結果は単語ごとに `text`、`speaker`（例 `spk:0`）、`language_code`、`start_offset` / `end_offset`（例 `"0.100s"`）を持つ。信頼度は返さない。話者識別は 8 人まで、1 回 15 分までで、長い音声は分けて送る必要がある。日本語は対応言語の表にあるが、日本語で話者識別と時刻が使えるとまでは書いていない。料金は確かめていない。
+- **Chirp 3（Speech-to-Text v2）**: 同期の Recognize は 1 分未満の音声向け。それより長い音声は BatchRecognize を使い、資料の例では Cloud Storage（`gs://`）に置いた音声を指定している。単語の時刻を付けると、目安は 20 分まで。`global` のエンドポイントでは使えず、`us` などの地域のエンドポイントを使う。話者識別に対応した言語に日本語が入るかは、モデルのページからは分からない（対応言語のページを見る必要がある）。GCP のプロジェクト、サービスアカウント、Cloud Storage のバケットの準備が要る。
+
 ### 各社の出力に共通する違い
 
 共通形式への変換で吸収しなければならない違いは次のとおり。
@@ -106,7 +114,10 @@
 - [Introducing GPT-4o Transcribe Diarize（OpenAI Developer Community）](https://community.openai.com/t/introducing-gpt-4o-transcribe-diarize-now-available-in-the-audio-api/1362933)
 - [Chirp 3 Transcription（Google Cloud）](https://docs.cloud.google.com/speech-to-text/docs/models/chirp-3)
 - [Speech-to-Text API Pricing Comparison（Speech is Cheap）](https://speechischeap.com/compare/speech-to-text-api-pricing-comparison/)
-- [Audio transcription（Gemini API）](https://ai.google.dev/gemini-api/docs/transcribe)
+- [Audio transcription（Gemini API）](https://ai.google.dev/gemini-api/docs/transcribe)（2026-12-13 の時点で https://aistudio.google.com/docs/transcribe へ転送される）
+- [Get transcription transcript（Soniox API reference）](https://docs.soniox.com/api-reference/stt/transcriptions/get_transcription_transcript)
+- [Async transcription（Soniox SDK）](https://docs.soniox.com/sdk/python-SDK/stt/async-transcription)
+- [RecognitionFeatures、WordInfo（Speech-to-Text v2 REST reference）](https://docs.cloud.google.com/speech-to-text/docs/reference/rest/v2/projects.locations.recognizers)
 - [Gemini 3.5 Transcribe（Google Cloud）](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-transcribe)
 - [Amazon Transcribe Pricing](https://aws.amazon.com/transcribe/pricing/)
 - [Amazon Transcribe の比較記事（DevelopersIO）](https://dev.classmethod.jp/en/articles/summer-project-2026-transcribe-faster-whisper-diff/)
