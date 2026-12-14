@@ -60,18 +60,18 @@ npm run transcribe -- --recording-id meeting-2026-12-13 --recorded-at 2026-12-13
 
 Gemini で話者識別を使えるのは、1 回 15 分までの音声である。
 
-### 下流のリポジトリに渡す
+### 結果を取り出す
 
-conversation-research や conversation-graph には、`recordings/` を直接読ませず、共有フォルダ `shared/transcripts/` に公開して渡す。公開するのは `recording.json`、`metadata.json`、`transcript.jsonl` だけで、音声やサービスの生の応答は出さない。
+`recordings/` は作業場所なので、外へ持ち出す結果は `outbox/` に書き出す。書き出すのは `recording.json`、`metadata.json`、`transcript.jsonl` だけで、音声やサービスの生の応答は出さない。
 
 ```sh
-npm run share -- --recording-id 20261212-ai-quest2                                         # いちばん新しい結果を公開する
-npm run share -- --recording-id 20261212-ai-quest2 --transcript-id 20261213T134712Z-soniox   # 結果を選んで公開する
+npm run outbox -- --recording-id 20261212-ai-quest2                                         # いちばん新しい結果を書き出す
+npm run outbox -- --recording-id 20261212-ai-quest2 --transcript-id 20261213T134712Z-soniox   # 結果を選んで書き出す
 ```
 
-- 公開する前に仕様に合っているかを確かめ、合っていなければ公開しない。
-- 公開した結果は書き換えない。同じ結果をもう一度公開しようとしても飛ばす。
-- 共有フォルダの構成と、下流のリポジトリとの約束は [shared/README.md](shared/README.md) に書いた。`shared/` の中身は git で管理しない。
+- 書き出す前に仕様に合っているかを確かめ、合っていなければ書き出さない。
+- 書き出した結果は書き換えない。同じ結果をもう一度書き出そうとしても飛ばす。
+- `outbox/` の構成と中身について決めていることは [outbox/README.md](outbox/README.md) に書いた。`outbox/` の中身は git で管理しない。
 
 ### 結果を比べる
 
@@ -100,7 +100,7 @@ npm run validate -- <出力のルート>     # 出力が仕様に従っている
 | `src/format/types.ts` | 共通出力形式の TypeScript の型定義 |
 | `schema/v1/` | 検証用の JSON Schema |
 | `recordings/` | 録音ごとの音声と文字起こしの結果。このリポジトリの作業場所（git で管理しない） |
-| `shared/` | 下流のリポジトリに渡す共有フォルダ（git で管理しない） |
+| `outbox/` | 外へ持ち出す結果の書き出し先（git で管理しない） |
 | `samples/output/` | サンプルデータ |
 | `src/validate/` | 出力の検証 |
 | `src/providers/` | サービスごとの呼び出しと、共通形式への変換 |

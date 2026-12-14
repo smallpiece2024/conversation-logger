@@ -85,8 +85,9 @@ function readJson<T>(file: string, issues: ValidationIssue[]): T | undefined {
 
 function subdirectories(dir: string): string[] {
   if (!existsSync(dir)) return [];
+  // 名前が「.」で始まるものは、書きかけなどの作業用として無視する（仕様の 2 節）
   return readdirSync(dir)
-    .filter((name) => statSync(join(dir, name)).isDirectory())
+    .filter((name) => !name.startsWith(".") && statSync(join(dir, name)).isDirectory())
     .sort();
 }
 

@@ -1,10 +1,11 @@
 /**
- * 作業場所（recordings/）の文字起こし結果を、下流のリポジトリに渡す共有フォルダへ公開する。
+ * 作業場所（recordings/）の文字起こし結果を、取り出し用のフォルダ（outbox/）に書き出す。
+ * outbox/ を誰がどう読むかは、このリポジトリでは扱わない。
  *
- * - 公開するのは recording.json と、選んだ文字起こし結果の metadata.json、transcript.jsonl だけ。
+ * - 書き出すのは recording.json と、選んだ文字起こし結果の metadata.json、transcript.jsonl だけ。
  *   音声、raw/、比較の報告などは出さない。
- * - 公開した文字起こし結果は書き換えない。同じ transcriptId がすでにあれば飛ばす。
- * - 一時フォルダに書いてから名前を変えるので、下流が書きかけのファイルを読むことはない。
+ * - 書き出した文字起こし結果は書き換えない。同じ transcriptId がすでにあれば飛ばす。
+ * - 一時フォルダ（outbox/.staging/）に書いてから名前を変えるので、書きかけのものは見えない。
  */
 import { randomUUID } from "node:crypto";
 import {
@@ -18,24 +19,24 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import type { Recording, TranscriptMetadata } from "../format/types.ts";
 import { validateOutputRoot } from "../validate/validate-output.ts";
 
-export interface PublishInput {
+export interface OutboxInput {
   /** 作業場所のルート（recordings/）。 */
   recordingsRoot: string;
-  /** 公開先のルート（shared/transcripts/）。 */
-  sharedRoot: string;
+  /** 書き出し先のルート（outbox/）。 */
+  outboxRoot: string;
   recordingId: string;
-  /** 省けば、いちばん新しい文字起こし結果を公開する。 */
+  /** 省けば、いちばん新しい文字起こし結果を書き出す。 */
   transcriptId?: string;
 }
 
-export interface PublishOutput {
-  /** 今回新しく公開した transcriptId。derivedFrom の元も含む。 */
-  published: string[];
-  /** すでに公開されていたので飛ばした transcriptId。 */
+export interface OutboxOutput {
+  /** 今回新しく書き出した transcriptId。derivedFrom の元も含む。 */
+  written: string[];
+  /** すでに書き出してあったので飛ばした transcriptId。 */
   skipped: string[];
   /** recording.json を書いた（新しく作ったか、変わっていたので更新した）か。 */
   recordingUpdated: boolean;
@@ -75,8 +76,8 @@ export function latestTranscriptId(transcriptsDir: string): string | undefined {
   return ids.at(-1);
 }
 
-/** 公開用の recording.json。音声は公開しないので、録音のフォルダの中を指す location は外す。 */
-function recordingForShared(recording: Recording): Recording {
+/** 書き出す recording.json。音声は出さないので、録音のフォルダの中を指す location は外す。 */
+function recordingForOutbox(recording: Recording): Recording {
   const copy = structuredClone(recording);
   const location = copy.source.location;
   if (location !== undefined && !/^[a-z][a-z0-9+.-]*:/i.test(location) && !location.startsWith("/")) {
@@ -85,14 +86,14 @@ function recordingForShared(recording: Recording): Recording {
   return copy;
 }
 
-/** 公開用の metadata.json。raw/ は公開しないので rawFiles を外す。 */
-function metadataForShared(metadata: TranscriptMetadata): TranscriptMetadata {
+/** 書き出す metadata.json。raw/ は出さないので rawFiles を外す。 */
+function metadataForOutbox(metadata: TranscriptMetadata): TranscriptMetadata {
   const copy = structuredClone(metadata);
   delete copy.rawFiles;
   return copy;
 }
 
-export function publishTranscript(input: PublishInput): PublishOutput {
+export function writeToOutbox(input: OutboxInput): OutboxOutput {
   const recordingDir = join(input.recordingsRoot, input.recordingId);
   const recordingFile = join(recordingDir, "recording.json");
   if (!existsSync(recordingFile)) throw new Error(`録音がない: ${recordingFile}`);
@@ -101,7 +102,7 @@ export function publishTranscript(input: PublishInput): PublishOutput {
   const firstId = input.transcriptId ?? latestTranscriptId(transcriptsDir);
   if (firstId === undefined) throw new Error(`文字起こし結果がない: ${transcriptsDir}`);
 
-  // derivedFrom の元も公開する（下流が元をたどれるように）
+  // derivedFrom の元も書き出す（元をたどれるように）
   const chain: string[] = [];
   for (let id: string | undefined = firstId; id !== undefined; ) {
     if (chain.includes(id)) throw new Error(`derivedFrom が循環している: ${id}`);
@@ -112,7 +113,7 @@ export function publishTranscript(input: PublishInput): PublishOutput {
     id = readJson<TranscriptMetadata>(join(transcriptsDir, id, "metadata.json")).derivedFrom?.transcriptId;
   }
 
-  // 作業場所の側で、公開するものが仕様に合っているかを確かめる
+  // 作業場所の側で、書き出すものが仕様に合っているかを確かめる
   const targets = [recordingFile, ...chain.map((id) => join(transcriptsDir, id) + sep)].map((p) => resolve(p));
   const issues = validateOutputRoot(input.recordingsRoot).filter((issue) => {
     const file = resolve(issue.file);
@@ -120,27 +121,28 @@ export function publishTranscript(input: PublishInput): PublishOutput {
   });
   if (issues.length > 0) {
     const lines = issues.map((i) => `${i.file}${i.line === undefined ? "" : `:${i.line}`}: ${i.message}`);
-    throw new Error(`仕様に合っていないので公開しない:\n${lines.join("\n")}`);
+    throw new Error(`仕様に合っていないので書き出さない:\n${lines.join("\n")}`);
   }
 
-  const sharedRecordingDir = join(input.sharedRoot, input.recordingId);
-  const sharedTranscriptsDir = join(sharedRecordingDir, "transcripts");
-  mkdirSync(sharedTranscriptsDir, { recursive: true });
+  const outRecordingDir = join(input.outboxRoot, input.recordingId);
+  const outTranscriptsDir = join(outRecordingDir, "transcripts");
+  mkdirSync(outTranscriptsDir, { recursive: true });
 
   // recording.json は、録音日時を後から入れるなど直すことがあるので、変わっていれば更新する
-  const recordingJson = toJson(recordingForShared(readJson<Recording>(recordingFile)));
-  const sharedRecordingFile = join(sharedRecordingDir, "recording.json");
+  const recordingJson = toJson(recordingForOutbox(readJson<Recording>(recordingFile)));
+  const outRecordingFile = join(outRecordingDir, "recording.json");
   const recordingUpdated =
-    !existsSync(sharedRecordingFile) || readFileSync(sharedRecordingFile, "utf8") !== recordingJson;
-  if (recordingUpdated) writeFileAtomic(sharedRecordingFile, recordingJson);
+    !existsSync(outRecordingFile) || readFileSync(outRecordingFile, "utf8") !== recordingJson;
+  if (recordingUpdated) writeFileAtomic(outRecordingFile, recordingJson);
 
-  // 公開先のルートの外（隣）に一時フォルダを作る。同じドライブなので名前の変更で移せる
-  const stagingRoot = join(dirname(resolve(input.sharedRoot)), ".staging");
-  const published: string[] = [];
+  // 一時フォルダは書き出し先の中に作る。同じドライブなので名前の変更で移せる。
+  // 名前が「.」で始まるものは、仕様により読む側が無視する
+  const stagingRoot = join(input.outboxRoot, ".staging");
+  const written: string[] = [];
   const skipped: string[] = [];
-  // 元から順に公開する。下流が派生版を見つけたとき、元がすでにあるように
+  // 元から順に書き出す。派生版が見えたとき、元がすでにあるように
   for (const id of [...chain].reverse()) {
-    const target = join(sharedTranscriptsDir, id);
+    const target = join(outTranscriptsDir, id);
     if (existsSync(target)) {
       skipped.push(id);
       continue;
@@ -150,15 +152,15 @@ export function publishTranscript(input: PublishInput): PublishOutput {
     try {
       const source = join(transcriptsDir, id);
       const metadata = readJson<TranscriptMetadata>(join(source, "metadata.json"));
-      writeFileSync(join(staging, "metadata.json"), toJson(metadataForShared(metadata)), "utf8");
+      writeFileSync(join(staging, "metadata.json"), toJson(metadataForOutbox(metadata)), "utf8");
       copyFileSync(join(source, "transcript.jsonl"), join(staging, "transcript.jsonl"));
       renameSync(staging, target);
-      published.push(id);
+      written.push(id);
     } finally {
       rmSync(staging, { recursive: true, force: true });
     }
   }
   if (existsSync(stagingRoot) && readdirSync(stagingRoot).length === 0) rmSync(stagingRoot, { recursive: true });
 
-  return { published, skipped, recordingUpdated };
+  return { written, skipped, recordingUpdated };
 }

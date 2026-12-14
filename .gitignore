@@ -16,6 +16,6 @@ node_modules/
 /recordings/*
 !/recordings/README.md
 
-# 下流のリポジトリに渡す共有フォルダ（公開した結果。説明の README.md だけ管理する）
-/shared/*
-!/shared/README.md
+# 取り出し用に書き出した結果（説明の README.md だけ管理する）
+/outbox/*
+!/outbox/README.md

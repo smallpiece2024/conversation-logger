@@ -33,8 +33,8 @@ recordings/
    npm run compare -- recordings/meeting-2026-12-13/transcripts/<transcriptId> recordings/meeting-2026-12-13/transcripts/<transcriptId> --reference recordings/meeting-2026-12-13/reference.txt --out recordings/meeting-2026-12-13/reports/compare.md
    ```
 
-4. 下流のリポジトリに渡す結果を、共有フォルダ `shared/transcripts/` に公開する。下流は `recordings/` を読まない（[shared/README.md](../shared/README.md)）。
+4. 外へ持ち出す結果を `outbox/` に書き出す（[outbox/README.md](../outbox/README.md)）。
 
    ```bash
-   npm run share -- --recording-id meeting-2026-12-13
+   npm run outbox -- --recording-id meeting-2026-12-13
    ```

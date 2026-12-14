@@ -12,7 +12,7 @@
     "transcribe": "node --env-file-if-exists=.env src/cli/transcribe.ts",
     "compare": "node src/cli/compare.ts",
     "export": "node src/cli/export.ts",
-    "share": "node src/cli/share.ts",
+    "outbox": "node src/cli/outbox.ts",
     "validate": "node src/cli/validate.ts",
     "validate:samples": "node src/cli/validate.ts samples/output",
     "test": "node --test \"test/**/*.test.ts\"",
