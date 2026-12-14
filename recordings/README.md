@@ -21,15 +21,20 @@ recordings/
 ## 手順
 
 1. `recordings/{recordingId}/audio/` を作り、音声ファイルを 1 つ置く。
-2. サービスごとに文字起こしする。`--input` を省くと `audio/` の音声を使う。
+2. 文字起こしする。`--input` を省くと `audio/` の音声を使う。
 
    ```bash
-   npm run transcribe -- --provider soniox --recording-id meeting-2026-12-13
-   npm run transcribe -- --provider gemini --recording-id meeting-2026-12-13
+   npm run transcribe -- --recording-id meeting-2026-12-13    # 既定は Soniox。--provider で選び直せる
    ```
 
-3. 結果を比べる。
+3. 必要なら、同じ録音の文字起こし結果どうしを比べる。
 
    ```bash
    npm run compare -- recordings/meeting-2026-12-13/transcripts/<transcriptId> recordings/meeting-2026-12-13/transcripts/<transcriptId> --reference recordings/meeting-2026-12-13/reference.txt --out recordings/meeting-2026-12-13/reports/compare.md
+   ```
+
+4. 下流のリポジトリに渡す結果を、共有フォルダ `shared/transcripts/` に公開する。下流は `recordings/` を読まない（[shared/README.md](../shared/README.md)）。
+
+   ```bash
+   npm run share -- --recording-id meeting-2026-12-13
    ```

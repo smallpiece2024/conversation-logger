@@ -15,3 +15,7 @@ node_modules/
 # 録音と文字起こしの結果（実際の音声とその内容なので git で管理しない。説明の README.md だけ管理する）
 /recordings/*
 !/recordings/README.md
+
+# 下流のリポジトリに渡す共有フォルダ（公開した結果。説明の README.md だけ管理する）
+/shared/*
+!/shared/README.md
